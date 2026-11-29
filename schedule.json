@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated": "2026-11-26T08:18:40+01:00",
+  "updated": "2026-11-29T08:18:06+01:00",
   "source": "Wochenplan WiSe 2026/27 – Teil A (Apple, fest) + Teil B (Einzeltermine) + Google Kalender",
   "travel": 30,
   "from": "2026-11-16",
@@ -132,15 +132,6 @@
     }
   },
   "days": {
-    "2026-11-28": [
-      {
-        "type": "turnier",
-        "title": "Badminton BM Nord 1 – Herrendoppel (Gladbeck)",
-        "start": "14:00",
-        "end": "20:00",
-        "travel": 30
-      }
-    ],
     "2026-11-29": [
       {
         "type": "turnier",
