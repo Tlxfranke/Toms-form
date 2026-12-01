@@ -1,7 +1,7 @@
 {
   "name": "Auto – Tom & Papa",
   "short_name": "Auto",
-  "id": "/toms-form/auto/",
+  "id": "/Toms-form/auto/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
