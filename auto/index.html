@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auto</title>
+<meta name="theme-color" content="#f4f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Auto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#f4f1ec; --card:#fffdfa; --ink:#1d1c1a; --mute:#77736c; --line:#e4dfd6; --soft:#ece7de;
+  --tom:#2f6be0; --tom-bg:#e3ecfc; --papa:#e07a2f; --papa-bg:#fcebdc;
+  --ok:#2a9d5c; --no:#d64545; --no-bg:#fbe5e5;
+  --r:16px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141416; --card:#1e1e21; --ink:#f1efea; --mute:#9b978f; --line:#2e2e32; --soft:#26262a;
+  --tom:#6b9bff; --tom-bg:#1f2b45; --papa:#ff9d55; --papa-bg:#40291a; --no-bg:#3d1f1f; --shadow:none;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:22px 4px 8px;font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 4px}
+.top h1{font-size:28px;margin:0;letter-spacing:-.02em}
+.who{display:flex;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--card);box-shadow:var(--shadow);font-size:14px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.dot.tom{background:var(--tom)} .dot.papa{background:var(--papa)}
+.sync{font-size:12px;color:var(--mute);padding:0 4px;min-height:16px}
+.sync.err{color:var(--no)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.days2{display:grid;gap:12px}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.dayhead b{font-size:19px} .dayhead span{color:var(--mute);font-size:14px}
+.free{color:var(--mute);font-size:15px;padding:4px 0 2px}
+/* Zeitleiste */
+.bar{position:relative;height:30px;border-radius:8px;background:var(--soft);overflow:hidden;margin:2px 0 4px}
+.bar.small{height:16px;border-radius:5px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:6px}
+.bar.small i{border-radius:4px}
+.bar i.tom{background:var(--tom)} .bar i.papa{background:var(--papa)}
+.bar i.pending{opacity:.55;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.45) 0 4px,transparent 4px 9px)}
+.bar i.no{display:none}
+.bar .now{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--no);border-radius:2px}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);padding:0 1px;margin-bottom:8px}
+/* Einträge */
+.ent{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 10px;border-radius:12px;margin-top:6px;background:var(--soft)}
+.ent.tom{background:var(--tom-bg)} .ent.papa{background:var(--papa-bg)}
+.ent.no{background:var(--no-bg)}
+.ent .t{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:94px}
+.ent .m{flex:1;min-width:0}
+.ent .n{font-weight:600}
+.ent .s{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.ent.no .s{color:var(--no)}
+.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;white-space:nowrap;letter-spacing:.02em}
+.tag.pending{background:var(--card);color:var(--mute);border:1px dashed var(--mute)}
+.tag.ok{background:var(--ok);color:#fff}
+.tag.no{background:var(--no);color:#fff}
+/* Woche */
+.week .row{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);width:100%;text-align:left}
+.week .row:first-child{border-top:0}
+.week .lbl b{display:block;font-size:15px} .week .lbl span{font-size:12px;color:var(--mute)}
+.week .row.today .lbl b{color:var(--tom)}
+.week .txt{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.45}
+.week .txt em{font-style:normal;font-weight:600}
+.week .txt em.tom{color:var(--tom)} .week .txt em.papa{color:var(--papa)}
+.week .txt .p{opacity:.7}
+.week .txt .x{color:var(--no);text-decoration:line-through}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:10px 4px 0}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:18px;height:10px;border-radius:3px;display:inline-block}
+.sw.p{background:var(--mute);opacity:.5;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.6) 0 3px,transparent 3px 6px)}
+/* Hinweise */
+.note{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);font-size:14px}
+.note .grow{flex:1}
+.btn{padding:12px 16px;border-radius:12px;font-weight:700;background:var(--soft);text-align:center}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.no{background:var(--no);color:#fff}
+.btn.sm{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.fab{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);padding:15px 26px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:5}
+/* Blätter / Dialoge */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.42);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.veil.show{display:flex}
+.veil.center{align-items:center;padding:18px}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:92vh;overflow:auto;animation:up .22s ease}
+.veil.center .sheet{border-radius:22px;padding-bottom:20px}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:21px}
+.sheet .sub{color:var(--mute);font-size:14px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:12px;padding:12px;outline:none;-webkit-appearance:none;appearance:none;min-height:48px}
+input:focus,textarea:focus{border-color:var(--tom)}
+textarea{min-height:90px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.quick button{padding:7px 11px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:600}
+.quick button.on{background:var(--ink);color:var(--bg)}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts .btn{flex:1}
+.warn{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--no-bg);color:var(--no);font-size:14px;display:none}
+.warn.show{display:block}
+.err{color:var(--no);font-size:14px;min-height:18px;margin-top:8px}
+.req-big{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:8px 0 2px}
+.req-note{font-size:16px;margin:6px 0 4px}
+.who-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who-pick button{padding:18px 10px;border-radius:16px;background:var(--soft);font-weight:800;font-size:18px;border:2px solid transparent}
+.who-pick button.on.tom{border-color:var(--tom);background:var(--tom-bg)}
+.who-pick button.on.papa{border-color:var(--papa);background:var(--papa-bg)}
+.count{font-size:12px;color:var(--mute);text-align:center;margin-top:10px}
+.small{font-size:13px;color:var(--mute)}
+.link{color:var(--tom);font-weight:600;padding:6px 0}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>🚗 Auto</h1>
+  <div class="who">
+    <button class="chip" id="meChip" aria-label="Einstellungen"><span class="dot" id="meDot"></span><span id="meName">…</span></button>
+  </div>
+</div>
+<div class="sync" id="sync"></div>
+
+<div id="hints"></div>
+
+<h2>Heute &amp; Morgen</h2>
+<div class="days2" id="days2"></div>
+
+<h2>Nächste 7 Tage</h2>
+<div class="card week" id="week"></div>
+<div class="legend">
+  <span><i class="dot tom"></i>Tom</span>
+  <span><i class="dot papa"></i>Papa</span>
+  <span><i class="sw p"></i>Anfrage offen</span>
+</div>
+
+<button class="fab" id="addBtn">＋ Auto eintragen</button>
+
+<!-- Eintragen -->
+<div class="veil" id="addVeil">
+  <div class="sheet">
+    <h3>Auto eintragen</h3>
+    <div class="sub" id="addSub">Wird als Anfrage geschickt – erst wenn Papa zusagt, ist es fest.</div>
+    <label for="fDate">Tag</label>
+    <input type="date" id="fDate">
+    <div class="quick" id="dayQuick"></div>
+    <div class="grid2">
+      <div><label for="fFrom">Von</label><input type="time" id="fFrom" step="900"></div>
+      <div><label for="fTo">Bis</label><input type="time" id="fTo" step="900"></div>
+    </div>
+    <div class="quick" id="timeQuick"></div>
+    <div id="endDayWrap" style="display:none">
+      <label for="fEndDate">Bis zum Tag</label>
+      <input type="date" id="fEndDate">
+    </div>
+    <button class="link" id="multiBtn">Über mehrere Tage?</button>
+    <label for="fNote">Wofür? (optional)</label>
+    <input type="text" id="fNote" maxlength="140" placeholder="z. B. Training, Einkauf, Arbeit">
+    <div class="warn" id="clash"></div>
+    <div class="err" id="addErr"></div>
+    <div class="acts">
+      <button class="btn" data-close>Abbrechen</button>
+      <button class="btn pri" id="sendBtn">Anfrage senden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Eintrag ansehen -->
+<div class="veil" id="detVeil">
+  <div class="sheet" id="detSheet"></div>
+</div>
+
+<!-- Anfrage beantworten (bleibt, bis entschieden ist) -->
+<div class="veil center" id="reqVeil">
+  <div class="sheet" id="reqSheet"></div>
+</div>
+
+<!-- Einrichtung / Einstellungen -->
+<div class="veil center" id="setVeil">
+  <div class="sheet">
+    <h3 id="setTitle">Willkommen 👋</h3>
+    <div class="sub">Einmal einrichten – dann sehen Tom und Papa denselben Auto-Kalender.</div>
+    <label>Wer bist du?</label>
+    <div class="who-pick">
+      <button class="tom" data-who="tom">Tom</button>
+      <button class="papa" data-who="papa">Papa</button>
+    </div>
+    <label for="fCode">Zugangscode</label>
+    <input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+    <div class="err" id="setErr"></div>
+    <div class="acts">
+      <button class="btn" id="setCancel" style="display:none">Abbrechen</button>
+      <button class="btn pri" id="setSave">Los geht's</button>
+    </div>
+    <div id="setExtra" style="display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+      <div class="small" id="pushState"></div>
+      <div class="acts" style="margin-top:10px">
+        <button class="btn sm" id="pushBtn">Benachrichtigungen einschalten</button>
+        <button class="btn sm" id="testBtn">Test-Nachricht</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const API = localStorage.getItem('auto-api') || 'https://auto-kalender.tlh-franke.workers.dev/api';
+const NAMES = { tom: 'Tom', papa: 'Papa' };
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const $ = id => document.getElementById(id);
+const other = u => u === 'tom' ? 'papa' : 'tom';
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- Einstellungen auf diesem Gerät ----------
+const CFG = 'auto-cfg';
+let cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch (e) { return {}; } })();
+// Einrichtungslink: …/auto/#code=XXXX-XXXX-XXXX&wer=papa
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('code')) { cfg.pendingCode = h.get('code'); if (h.get('wer')) cfg.pendingWho = h.get('wer'); history.replaceState(null, '', location.pathname); }
+})();
+const saveCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} };
+const me = () => cfg.user;
+
+// ---------- Datum ----------
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (k, n) => { const [y, m, d] = k.split('-').map(Number); return dkey(new Date(y, m - 1, d + n)); };
+const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => dkey(new Date());
+const nowStr = () => { const d = new Date(); return `${dkey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dayShort = k => { const d = dateOf(k); return `${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`; };
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+function range(e) {
+  const a = e.start.slice(0, 10), b = e.end.slice(0, 10);
+  return a === b ? `${dayShort(a)} · ${e.start.slice(11)}–${e.end.slice(11)}` : `${dayShort(a)} ${e.start.slice(11)} – ${dayShort(b)} ${e.end.slice(11)}`;
+}
+// Teil eines Eintrags an einem Tag (Minuten 0–1440), mehrtägige Einträge werden zerschnitten
+function part(e, k) {
+  const ds = k + 'T00:00', de = addDays(k, 1) + 'T00:00';
+  if (e.end <= ds || e.start >= de) return null;
+  const a = e.start < ds ? 0 : mins(e.start.slice(11)), b = e.end > de ? 1440 : (e.end.slice(0, 10) === k ? mins(e.end.slice(11)) : 1440);
+  return { a, b, from: e.start < ds ? '00:00' : e.start.slice(11), to: e.end >= de ? '24:00' : e.end.slice(11) };
+}
+const overlaps = (a, b) => a.start < b.end && b.start < a.end;
+
+// ---------- Server ----------
+let state = { entries: [], rev: -1 };
+let syncInfo = { ok: false, at: 0, msg: 'Lade …' };
+async function api(path, body) {
+  const r = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Authorization': 'Bearer ' + (cfg.code || ''), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify({ user: me(), ...body }) : undefined,
+    cache: 'no-store'
+  });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(j.error || ('Fehler ' + r.status)); err.status = r.status; throw err; }
+  return j;
+}
+let loading = false;
+async function refresh() {
+  if (!cfg.code || !me() || loading) return;
+  loading = true;
+  try {
+    const s = await api('/state');
+    state = s; syncInfo = { ok: true, at: Date.now() };
+    try { localStorage.setItem('auto-cache', JSON.stringify(s)); } catch (e) {}
+    render();
+  } catch (e) {
+    syncInfo = { ok: false, at: Date.now(), msg: e.status === 401 ? 'Zugangscode falsch – bitte oben auf deinen Namen tippen' : 'Keine Verbindung – zeige letzten Stand' };
+    if (e.status === 401) openSettings(true);
+    renderSync();
+  } finally { loading = false; }
+}
+function applyState(s) { if (s) { state = s; syncInfo = { ok: true, at: Date.now() }; render(); } }
+
+// ---------- Anzeige ----------
+function renderSync() {
+  const el = $('sync');
+  if (!syncInfo.ok) { el.textContent = syncInfo.msg || ''; el.className = 'sync err'; return; }
+  const d = new Date(syncInfo.at);
+  el.textContent = `Aktuell · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  el.className = 'sync';
+}
+function barHtml(k, list, small) {
+  let h = `<div class="bar${small ? ' small' : ''}">`;
+  list.forEach(e => {
+    const p = part(e, k); if (!p) return;
+    h += `<i class="${e.by} ${e.status}" style="left:${p.a / 14.4}%;width:${Math.max(1, (p.b - p.a) / 14.4)}%"></i>`;
+  });
+  if (k === today()) { const d = new Date(); h += `<span class="now" style="left:${(d.getHours() * 60 + d.getMinutes()) / 14.4}%"></span>`; }
+  return h + '</div>';
+}
+function statusTag(e) {
+  if (e.status === 'ok') return '<span class="tag ok">fest</span>';
+  if (e.status === 'no') return '<span class="tag no">abgelehnt</span>';
+  return '<span class="tag pending">Anfrage</span>';
+}
+function entryHtml(e, k) {
+  const p = part(e, k);
+  const waiting = e.status === 'pending' ? (e.by === me() ? `wartet auf ${NAMES[other(me())]}` : 'du musst noch antworten') : '';
+  const sub = e.status === 'no' ? `Grund: ${esc(e.reason)}` : [esc(e.note), waiting].filter(Boolean).join(' · ');
+  return `<button class="ent ${e.by} ${e.status === 'no' ? 'no' : ''}" data-id="${esc(e.id)}">
+    <span class="t">${p.from}–${p.to}</span>
+    <span class="m"><div class="n">${NAMES[e.by]}</div>${sub ? `<div class="s">${sub}</div>` : ''}</span>
+    ${statusTag(e)}</button>`;
+}
+function render() {
+  renderSync();
+  const t = today(), list = state.entries || [];
+  const on = k => list.filter(e => part(e, k));
+  // Heute & Morgen
+  $('days2').innerHTML = [t, addDays(t, 1)].map((k, i) => {
+    const es = on(k), d = dateOf(k);
+    return `<div class="card"><div class="dayhead"><b>${i ? 'Morgen' : 'Heute'}</b><span>${WDL[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span></div>
+      ${barHtml(k, es)}<div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
+      ${es.length ? es.map(e => entryHtml(e, k)).join('') : '<div class="free">Auto ist frei.</div>'}</div>`;
+  }).join('');
+  // 7 Tage
+  let w = '';
+  for (let i = 0; i < 7; i++) {
+    const k = addDays(t, i), es = on(k), d = dateOf(k);
+    const txt = es.map(e => { const p = part(e, k); const cls = e.status === 'no' ? 'x' : e.status === 'pending' ? 'p' : ''; return `<span class="${cls}"><em class="${e.by}">${NAMES[e.by]}</em> ${p.from}–${p.to}${e.status === 'pending' ? ' (offen)' : ''}</span>`; }).join(' · ');
+    w += `<button class="row${i === 0 ? ' today' : ''}" data-day="${k}"><div class="lbl"><b>${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : WD[d.getDay()]}</b><span>${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span></div>
+      <div>${barHtml(k, es, true)}<div class="txt">${txt || 'frei'}</div></div></button>`;
+  }
+  $('week').innerHTML = w;
+  renderHints();
+  showRequests();
+  const open = list.filter(e => e.status === 'pending' && e.by !== me()).length;
+  if ('setAppBadge' in navigator) { try { open ? navigator.setAppBadge(open) : navigator.clearAppBadge(); } catch (e) {} }
+}
+
+// ---------- Hinweise (Push einschalten, abgelehnte eigene Anfragen) ----------
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function renderHints() {
+  let h = '';
+  if (isIOS() && !standalone()) {
+    h += `<div class="note"><div class="grow"><b>Tipp:</b> Für Benachrichtigungen die App zum Home-Bildschirm hinzufügen: unten auf <b>Teilen</b> → <b>„Zum Home-Bildschirm“</b>, dann von dort öffnen.</div></div>`;
+  } else if (pushSupported() && Notification.permission !== 'granted' && !cfg.pushDismissed) {
+    h += `<div class="note"><div class="grow">🔔 Benachrichtigungen bei Anfragen, Zusagen und Absagen?</div><button class="btn sm pri" data-act="push">Einschalten</button></div>`;
+  }
+  $('hints').innerHTML = h;
+}
+
+// ---------- Anfragen des anderen: bleiben im Vordergrund, bis entschieden ist ----------
+let reqId = null, reqMode = 'ask';
+function showRequests() {
+  if (!me()) { $('reqVeil').classList.remove('show'); return; }
+  const open = (state.entries || []).filter(e => e.status === 'pending' && e.by !== me() && e.end > nowStr());
+  const veil = $('reqVeil');
+  if (!open.length) { veil.classList.remove('show'); reqId = null; return; }
+  const e = open.find(x => x.id === reqId) || open[0];
+  if (e.id !== reqId) { reqId = e.id; reqMode = 'ask'; }
+  else if (veil.classList.contains('show')) { $('reqCount') && ($('reqCount').textContent = open.length > 1 ? `Noch ${open.length - 1} weitere Anfrage${open.length > 2 ? 'n' : ''}` : ''); return; }
+  const clash = (state.entries || []).filter(x => x.id !== e.id && x.by === me() && x.status !== 'no' && overlaps(x, e));
+  $('reqSheet').innerHTML = `
+    <div class="small"><span class="dot ${e.by}"></span> Neue Anfrage von ${NAMES[e.by]}</div>
+    <div class="req-big">${range(e)}</div>
+    ${e.note ? `<div class="req-note">„${esc(e.note)}“</div>` : ''}
+    ${clash.length ? `<div class="warn show">Achtung: Du hast da selbst schon eingetragen (${clash.map(x => esc(range(x))).join(', ')}).</div>` : ''}
+    <div id="reqAsk" style="${reqMode === 'ask' ? '' : 'display:none'}">
+      <div class="acts"><button class="btn no" id="reqNo">Ablehnen</button><button class="btn ok" id="reqOk">Zusagen</button></div>
+    </div>
+    <div id="reqWhy" style="${reqMode === 'why' ? '' : 'display:none'}">
+      <label for="reqReason">Warum geht es nicht?</label>
+      <textarea id="reqReason" maxlength="300" placeholder="z. B. Ich brauche das Auto um 15 Uhr für den Arzttermin"></textarea>
+      <div class="acts"><button class="btn" id="reqBack">Zurück</button><button class="btn no" id="reqSend">Ablehnung senden</button></div>
+    </div>
+    <div class="err" id="reqErr"></div>
+    <div class="count" id="reqCount">${open.length > 1 ? `Noch ${open.length - 1} weitere Anfrage${open.length > 2 ? 'n' : ''}` : ''}</div>`;
+  veil.classList.add('show');
+  $('reqOk').onclick = () => decide(e.id, true);
+  $('reqNo').onclick = () => { reqMode = 'why'; $('reqAsk').style.display = 'none'; $('reqWhy').style.display = ''; $('reqReason').focus(); };
+  $('reqBack').onclick = () => { reqMode = 'ask'; $('reqAsk').style.display = ''; $('reqWhy').style.display = 'none'; $('reqErr').textContent = ''; };
+  $('reqSend').onclick = () => {
+    const r = $('reqReason').value.trim();
+    if (!r) { $('reqErr').textContent = 'Bitte kurz den Grund eintragen.'; return; }
+    decide(e.id, false, r);
+  };
+}
+async function decide(id, ok, reason) {
+  const btns = $('reqSheet').querySelectorAll('button'); btns.forEach(b => b.disabled = true);
+  try {
+    const r = await api(`/entries/${encodeURIComponent(id)}/decide`, { ok, reason });
+    reqId = null; $('reqVeil').classList.remove('show');
+    closeAll(); applyState(r.state);
+  } catch (e) { $('reqErr').textContent = e.message; btns.forEach(b => b.disabled = false); }
+}
+
+// ---------- Eintragen ----------
+let multi = false;
+function openAdd(day) {
+  const t = today(), k = day || t;
+  $('fDate').value = k; $('fEndDate').value = k;
+  const now = new Date(), h = k === t ? Math.min(22, now.getHours() + 1) : 9;
+  $('fFrom').value = `${pad(h)}:00`; $('fTo').value = `${pad(Math.min(23, h + 2))}:00`;
+  $('fNote').value = ''; $('addErr').textContent = '';
+  multi = false; $('endDayWrap').style.display = 'none'; $('multiBtn').style.display = '';
+  $('addSub').textContent = `Wird als Anfrage geschickt – erst wenn ${NAMES[other(me())]} zusagt, ist es fest.`;
+  $('dayQuick').innerHTML = [0, 1, 2].map(i => { const d = addDays(t, i); return `<button data-d="${d}">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : 'Übermorgen'}</button>`; }).join('');
+  $('timeQuick').innerHTML = [['Vormittag', '08:00', '12:00'], ['Nachmittag', '13:00', '18:00'], ['Abend', '18:00', '23:00'], ['Ganzer Tag', '07:00', '23:00']]
+    .map(([n, a, b]) => `<button data-a="${a}" data-b="${b}">${n}</button>`).join('');
+  markQuick(); checkClash();
+  $('addVeil').classList.add('show');
+}
+function markQuick() { $('dayQuick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === $('fDate').value)); }
+function formEntry() {
+  const d = $('fDate').value, a = $('fFrom').value, b = $('fTo').value;
+  if (!d || !a || !b) return null;
+  let ed = multi ? ($('fEndDate').value || d) : d;
+  // „Bis“ vor „Von“ am selben Tag = geht über Mitternacht
+  if (!multi && b <= a) ed = addDays(d, 1);
+  return { start: `${d}T${a}`, end: `${ed}T${b}` };
+}
+function checkClash() {
+  const f = formEntry(), el = $('clash');
+  if (!f || f.end <= f.start) { el.classList.remove('show'); return; }
+  const c = (state.entries || []).filter(e => e.status !== 'no' && overlaps(e, f));
+  if (!c.length) { el.classList.remove('show'); return; }
+  el.innerHTML = 'Überschneidet sich mit: ' + c.map(e => `<b>${NAMES[e.by]}</b> ${esc(range(e))}${e.status === 'pending' ? ' (Anfrage)' : ''}`).join('; ');
+  el.classList.add('show');
+}
+async function sendAdd() {
+  const f = formEntry();
+  if (!f) { $('addErr').textContent = 'Bitte Tag, Von und Bis ausfüllen.'; return; }
+  if (f.end <= f.start) { $('addErr').textContent = 'Das Ende muss nach dem Beginn liegen.'; return; }
+  if (f.end <= nowStr()) { $('addErr').textContent = 'Der Zeitraum liegt schon in der Vergangenheit.'; return; }
+  const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Sende …';
+  try {
+    const r = await api('/entries', { ...f, note: $('fNote').value.trim() });
+    closeAll(); applyState(r.state);
+  } catch (e) { $('addErr').textContent = e.message; }
+  finally { btn.disabled = false; btn.textContent = 'Anfrage senden'; }
+}
+
+// ---------- Eintrag ansehen ----------
+function openDetail(id) {
+  const e = (state.entries || []).find(x => x.id === id); if (!e) return;
+  const mine = e.by === me();
+  let st = e.status === 'ok' ? `✅ Fest – ${NAMES[e.decidedBy || other(e.by)]} hat zugesagt.`
+    : e.status === 'no' ? `❌ ${NAMES[e.decidedBy || other(e.by)]} hat abgelehnt.`
+    : mine ? `⏳ Wartet auf ${NAMES[other(me())]}.` : '⏳ Wartet auf deine Antwort.';
+  $('detSheet').innerHTML = `
+    <div class="small"><span class="dot ${e.by}"></span> ${NAMES[e.by]}</div>
+    <div class="req-big">${range(e)}</div>
+    ${e.note ? `<div class="req-note">„${esc(e.note)}“</div>` : ''}
+    <div style="margin-top:10px">${st}</div>
+    ${e.status === 'no' ? `<div class="warn show" style="margin-top:8px"><b>Grund:</b> ${esc(e.reason)}</div>` : ''}
+    <div class="err" id="detErr"></div>
+    <div class="acts">
+      <button class="btn" data-close>Schließen</button>
+      ${mine ? `<button class="btn no" id="delBtn">${e.status === 'pending' ? 'Zurückziehen' : 'Löschen'}</button>` : ''}
+      ${!mine && e.status === 'pending' ? `<button class="btn pri" id="ansBtn">Antworten</button>` : ''}
+    </div>
+    ${mine && e.status === 'no' ? `<button class="link" id="againBtn" style="margin-top:8px">Neue Anfrage mit anderer Zeit stellen</button>` : ''}`;
+  $('detVeil').classList.add('show');
+  const del = $('delBtn');
+  if (del) del.onclick = async () => {
+    if (e.status === 'ok' && !confirmDel(del)) return;
+    del.disabled = true;
+    try { const r = await api(`/entries/${encodeURIComponent(e.id)}/delete`, {}); closeAll(); applyState(r.state); }
+    catch (x) { $('detErr').textContent = x.message; del.disabled = false; }
+  };
+  const ans = $('ansBtn'); if (ans) ans.onclick = () => { closeAll(); reqId = null; showRequests(); };
+  const again = $('againBtn'); if (again) again.onclick = () => { closeAll(); openAdd(e.start.slice(0, 10)); $('fNote').value = e.note || ''; };
+}
+// Fester Termin: zweimal tippen zum Löschen (ohne Browser-Dialog)
+function confirmDel(btn) {
+  if (btn.dataset.sure) return true;
+  btn.dataset.sure = '1'; btn.textContent = 'Wirklich löschen?';
+  setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = 'Löschen'; } }, 4000);
+  return false;
+}
+function closeAll() { ['addVeil', 'detVeil'].forEach(id => $(id).classList.remove('show')); }
+
+// ---------- Einrichtung ----------
+let pickWho = null;
+function openSettings(force) {
+  pickWho = cfg.user || cfg.pendingWho || null;
+  $('fCode').value = cfg.code || cfg.pendingCode || '';
+  $('setErr').textContent = force && cfg.code ? 'Der Zugangscode stimmt nicht.' : '';
+  $('setTitle').textContent = cfg.code ? 'Einstellungen' : 'Willkommen 👋';
+  $('setSave').textContent = cfg.code ? 'Speichern' : "Los geht's";
+  $('setCancel').style.display = cfg.code && cfg.user && !force ? '' : 'none';
+  $('setExtra').style.display = cfg.code && cfg.user ? '' : 'none';
+  markWho(); updatePushState();
+  $('setVeil').classList.add('show');
+}
+function markWho() { document.querySelectorAll('.who-pick button').forEach(b => b.classList.toggle('on', b.dataset.who === pickWho)); }
+async function saveSettings() {
+  const code = $('fCode').value.trim().toUpperCase();
+  if (!pickWho) { $('setErr').textContent = 'Bitte auswählen, wer du bist.'; return; }
+  if (code.replace(/[^A-Z0-9]/g, '').length < 12) { $('setErr').textContent = 'Bitte den Zugangscode eingeben.'; return; }
+  const old = { ...cfg };
+  const changedUser = cfg.user && cfg.user !== pickWho;
+  cfg.code = code; cfg.user = pickWho;
+  $('setSave').disabled = true;
+  try {
+    await api('/state');
+    delete cfg.pendingCode; delete cfg.pendingWho; saveCfg();
+    $('setVeil').classList.remove('show');
+    updateMe(); await refresh();
+    if (changedUser || window.Notification?.permission === 'granted') enablePush(true);
+  } catch (e) {
+    cfg = old;
+    $('setErr').textContent = e.status === 401 ? 'Der Zugangscode stimmt nicht.' : 'Keine Verbindung – bitte nochmal versuchen.';
+  } finally { $('setSave').disabled = false; }
+}
+function updateMe() {
+  $('meName').textContent = me() ? NAMES[me()] : 'Einrichten';
+  $('meDot').className = 'dot ' + (me() || '');
+}
+
+// ---------- Push ----------
+let swReg = null;
+function updatePushState() {
+  const el = $('pushState');
+  if (!pushSupported()) { el.textContent = isIOS() && !standalone() ? 'Benachrichtigungen gehen auf dem iPhone nur, wenn die App vom Home-Bildschirm geöffnet wird.' : 'Dieses Gerät/dieser Browser unterstützt keine Benachrichtigungen.'; $('pushBtn').style.display = 'none'; $('testBtn').style.display = 'none'; return; }
+  const p = Notification.permission;
+  el.textContent = p === 'granted' ? (cfg.pushOk ? '🔔 Benachrichtigungen sind an.' : '🔔 Erlaubt – wird eingerichtet …') : p === 'denied' ? '🔕 Benachrichtigungen wurden blockiert – in den Handy-Einstellungen für diese App erlauben.' : '🔕 Benachrichtigungen sind aus.';
+  $('pushBtn').style.display = p === 'granted' && cfg.pushOk ? 'none' : '';
+  $('testBtn').style.display = p === 'granted' ? '' : 'none';
+}
+async function enablePush(silent) {
+  if (!pushSupported() || !cfg.code || !me()) return;
+  try {
+    if (Notification.permission !== 'granted') {
+      if (silent) return;
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { updatePushState(); renderHints(); return; }
+    }
+    const reg = swReg || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const { key } = await api('/vapid');
+    if (sub && cfg.vapid && cfg.vapid !== key) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(key) });
+    await api('/subscribe', { sub: sub.toJSON() });
+    cfg.pushOk = true; cfg.vapid = key; saveCfg();
+  } catch (e) {
+    cfg.pushOk = false; saveCfg();
+    if (!silent) $('setErr').textContent = 'Benachrichtigungen konnten nicht eingerichtet werden: ' + e.message;
+  }
+  updatePushState(); renderHints();
+}
+function urlB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+
+// ---------- Ereignisse ----------
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  const ent = t.closest('.ent'); if (ent) return openDetail(ent.dataset.id);
+  const row = t.closest('.row[data-day]'); if (row) return openAdd(row.dataset.day);
+  if (t.closest('[data-close]')) return closeAll();
+  if (t.closest('[data-act="push"]')) return enablePush(false);
+  const dq = t.closest('#dayQuick button'); if (dq) { $('fDate').value = dq.dataset.d; if (!multi) $('fEndDate').value = dq.dataset.d; markQuick(); checkClash(); return; }
+  const tq = t.closest('#timeQuick button'); if (tq) { $('fFrom').value = tq.dataset.a; $('fTo').value = tq.dataset.b; checkClash(); return; }
+  const w = t.closest('.who-pick button'); if (w) { pickWho = w.dataset.who; markWho(); return; }
+  if (t.classList.contains('veil') && (t.id === 'addVeil' || t.id === 'detVeil')) closeAll();
+});
+['fDate', 'fFrom', 'fTo', 'fEndDate'].forEach(id => $(id).addEventListener('input', () => { if (id === 'fDate') { markQuick(); if (!multi) $('fEndDate').value = $('fDate').value; } checkClash(); }));
+$('multiBtn').onclick = () => { multi = true; $('endDayWrap').style.display = ''; $('multiBtn').style.display = 'none'; $('fEndDate').value = addDays($('fDate').value || today(), 1); checkClash(); };
+$('addBtn').onclick = () => me() ? openAdd() : openSettings();
+$('sendBtn').onclick = sendAdd;
+$('meChip').onclick = () => openSettings();
+$('setSave').onclick = saveSettings;
+$('setCancel').onclick = () => $('setVeil').classList.remove('show');
+$('pushBtn').onclick = () => enablePush(false);
+$('testBtn').onclick = async () => { try { await api('/test-push', {}); $('pushState').textContent = 'Test-Nachricht geschickt – sollte gleich ankommen.'; } catch (e) { $('setErr').textContent = e.message; } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); render(); } });
+window.addEventListener('focus', refresh);
+window.addEventListener('online', refresh);
+setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+setInterval(() => { if (!document.hidden) render(); }, 60000); // „Jetzt“-Strich und Tageswechsel
+
+// ---------- Start ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => { swReg = r; if (window.Notification?.permission === 'granted') enablePush(true); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'refresh') refresh(); });
+}
+try { const c = JSON.parse(localStorage.getItem('auto-cache')); if (c && c.entries) state = c; } catch (e) {}
+updateMe(); render();
+if (!cfg.code || !me()) openSettings(); else refresh();
+</script>
+</body>
+</html>
