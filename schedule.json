@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated": "2026-12-02T08:20:00+01:00",
+  "updated": "2026-12-05T08:18:11+01:00",
   "source": "Wochenplan WiSe 2026/27 – Teil A (Apple, fest) + Teil B (Einzeltermine) + Google Kalender",
   "travel": 30,
   "from": "2026-11-16",
@@ -143,13 +143,6 @@
     ]
   },
   "busy": {
-    "2026-12-04": [
-      {
-        "title": "Thermo-Praktikum Wärmeübertrager",
-        "start": "09:30",
-        "end": "12:30"
-      }
-    ],
     "2026-12-10": [
       {
         "title": "Thermo-Praktikum Wasser",
