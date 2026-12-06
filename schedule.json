@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated": "2026-12-05T08:18:11+01:00",
+  "updated": "2026-12-06T08:20:00+01:00",
   "source": "Wochenplan WiSe 2026/27 – Teil A (Apple, fest) + Teil B (Einzeltermine) + Google Kalender",
   "travel": 30,
   "from": "2026-11-16",
@@ -134,10 +134,10 @@
   "days": {
     "2026-12-20": [
       {
-        "type": "badminton",
-        "title": "TSV Weihnachtsfeier – Mannschaftsspiele",
+        "type": "turnier",
+        "title": "TSV Badminton: Mannschaftsspiele + Weihnachtsfeier-Turnier",
         "start": "12:00",
-        "end": "15:00",
+        "end": "17:00",
         "travel": 30
       }
     ]
