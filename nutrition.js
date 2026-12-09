@@ -426,6 +426,8 @@ function optionsFor(slot, ch) {
 }
 
 // ---------- Makros auffüllen ----------
+const fillKey = (x, it) => 'fo-' + x.id + '-' + it.f;
+const fillOn = (st, x, it) => !it.fill || st.choice[fillKey(x, it)] === '1';
 function plan(st, now) {
   const day = buildDay(st, now);
   if (day.unknown) return day;
@@ -511,7 +513,10 @@ function plan(st, now) {
       let pick = null;
       if (x.kind === 'mi' && !x.items.some(it => it.f === 'lachs')) {
         const oil = x.items.find(it => it.f === 'oel');
-        if (oil && oil.g < 15) { oil.g += 5; oil.fill = oil.fill || 'f'; oil.boost = true; did = true; break; }
+        // Extra-Öl als eigener (optionaler) Auffüller, die Grundmenge bleibt fester Teil der Mahlzeit
+        const xo = x.items.find(it => it.f === 'oel' && it.fill === 'f');
+        if (oil && !xo && oil.g < 15) { x.items.push({ f: 'oel', g: 5, fill: 'f' }); did = true; break; }
+        if (oil && xo && oil.g + xo.g < 15) { xo.g += 5; did = true; break; }
         if (!has('mandeln')) pick = { f: 'mandeln', g: 30, fill: 'f' };
       } else if (x.kind === 'mi') { if (!has('mandeln')) pick = { f: 'mandeln', g: 30, fill: 'f' }; }
       else if (x.kind === 'zw') { const m = x.items.find(it => it.f === 'mandeln'); if (!m) pick = { f: 'mandeln', g: 30, fill: 'f' }; else if (m.g < 45) { m.g += 15; did = true; break; } }
@@ -538,8 +543,15 @@ function plan(st, now) {
     x.capped = true;
   });
 
-  rem.forEach(x => { x.m = slotM(x); });
-  return { ...day, rem, eaten, total: total() };
+  // Auffüller sind optional: Sie werden vorgeschlagen, zählen aber erst, wenn Tom sie antippt.
+  // (Sonst landen sie im Plan, nur weil etwas nicht eingetragen wurde.)
+  const totalAll = total();
+  rem.forEach(x => {
+    x.inc = x.items.filter(it => fillOn(st, x, it));
+    x.m = x.habit ? add(sumItems(x.inc), x.habit.m) : sumItems(x.inc);
+  });
+  const totalInc = rem.reduce((s, x) => add(s, x.m), eaten);
+  return { ...day, rem, eaten, total: totalInc, totalAll };
 }
 
 // ---------- Supplements ----------
@@ -608,7 +620,7 @@ function bars(p, st) {
   }).join('');
   return `<div class="panel"><h3>Heute</h3>
     <div class="dayring"><svg viewBox="0 0 200 200">${arcs}</svg><div class="legend">${legend}</div></div>
-    <p class="mini">Kräftig = gegessen · blass = was mit dem Rest des Plans dazukommt</p>
+    <p class="mini">Kräftig = gegessen · blass = was mit dem Rest des Plans dazukommt${p.totalAll && Math.round(p.totalAll[0] - total[0]) > 20 ? ` · optionale Auffüller nicht eingerechnet (+${Math.round(p.totalAll[0] - total[0])} kcal möglich)` : ''}</p>
     ${sources(st)}</div>`;
 }
 // Woher die Werte kommen: alles Eingetragene nach Lebensmittel zusammengefasst
@@ -639,8 +651,18 @@ function sources(st) {
     `<div><span>${esc(n)}</span><b>${Math.round(m[0])}</b><em>${Math.round(m[1])} P · ${Math.round(m[2])} KH · ${Math.round(m[3])} F</em></div>`).join('')}</div>`;
 }
 
-function itemsHtml(items) {
-  return `<ul class="ing">${items.filter(it => !FOOD[it.f].free || true).map(it => `<li class="${it.fill ? 'fill' : ''}"><span>${label(it)}</span>${it.fill ? `<em>${it.fill === 'p' ? 'für dein Eiweiß-Ziel' : 'Auffüller'}</em>` : ''}</li>`).join('')}</ul>`;
+function itemsHtml(x, st) {
+  const base = x.items.filter(it => !it.fill), opt = x.items.filter(it => it.fill);
+  let h = `<ul class="ing">${base.map(it => `<li><span>${label(it)}</span></li>`).join('')}</ul>`;
+  if (opt.length) {
+    h += `<div class="lbl2">Optional auffüllen</div>
+      <p class="mini">Nur wenn du alles eingetragen hast und dir noch etwas fehlt. Antippen = dazu.</p>
+      <ul class="ing opt">${opt.map(it => {
+        const on = fillOn(st, x, it);
+        return `<li class="fill${on ? ' on' : ''}" data-act="fopt" data-k="${fillKey(x, it)}"><span>${label(it)}</span><em>${on ? '✓ dazu' : it.fill === 'p' ? '+ Eiweiß' : '+ dazu'}</em></li>`;
+      }).join('')}</ul>`;
+  }
+  return h;
 }
 
 // ---------- Snacks: feste Liste (Werte pro 100 g von den Packungen), wird nach und nach länger ----------
@@ -927,7 +949,6 @@ function render() {
     if (cur.light) why.push('Leicht, weil das Training bald beginnt. Die große Mahlzeit gibt es nach dem Training.');
     if (cur.noFat) why.push('Nach der späten Halle fettarm.');
     if (cur.capped) why.push('Portion begrenzt, weil es schon spät ist.');
-    if (cur.items.some(i => i.fill)) why.push('Auffüller sind drin, damit deine Makros heute voll werden.');
     const opts = cur.habit ? [] : optionsFor(cur, st.choice);
     if (cur.habit) why.length = 0;
     const cs = sp.filter(s => s.meal === cur.id);
@@ -936,7 +957,7 @@ function render() {
       <div class="now-t">${esc(cur.name)}</div>
       <div class="now-c">${[nxt, toSleep].filter(Boolean).join(' · ')}</div>
       ${opts.map(o => `<div class="lbl2">${o.label}</div><div class="chips">${o.opts.map(([v, t]) => `<button class="chip${o.val === v ? ' on' : ''}" data-act="ch" data-k="${o.key}" data-v="${v}">${t}</button>`).join('')}</div>`).join('')}
-      ${cur.habit ? `<div class="habit"><b>${esc(cur.habit.n)}</b><small>Wie ${cur.habit.n0 > 1 ? `die letzten ${cur.habit.n0} ${WD[new Date().getDay()]}e` : `letzten ${WD[new Date().getDay()]}`} um ${hm(cur.habit.lastT)}</small></div>` : itemsHtml(cur.items)}
+      ${cur.habit ? `<div class="habit"><b>${esc(cur.habit.n)}</b><small>Wie ${cur.habit.n0 > 1 ? `die letzten ${cur.habit.n0} ${WD[new Date().getDay()]}e` : `letzten ${WD[new Date().getDay()]}`} um ${hm(cur.habit.lastT)}</small></div>` : itemsHtml(cur, st)}
       <div class="macro">${Math.round(m[0])} kcal · ${Math.round(m[2])} g KH · ${Math.round(m[1])} g P · ${Math.round(m[3])} g F</div>
       ${cs.length ? `<div class="lbl2">Dazu nehmen</div>${cs.map(s => suppRow(s, st)).join('')}` : ''}
       ${why.length ? `<p class="mini why">${why.join(' ')}</p>` : ''}
@@ -954,7 +975,7 @@ function render() {
   if (p.rem.length > 1) {
     h += `<div class="panel"><h3>Danach</h3>${p.rem.slice(1).map(x => {
       const m = x.m || sumItems(x.items);
-      return `<div class="tl"><div class="tl-t">${hm(x.t)}</div><div class="tl-b"><b>${esc(x.name)}</b><span>${x.habit ? esc(x.habit.n) + ' (wie sonst ' + WD[new Date().getDay()].slice(0, 2) + ')' : x.items.filter(i => !FOOD[i.f].free).map(label).join(', ')}</span><small>${Math.round(m[0])} kcal</small></div><button class="undo" data-act="log" data-id="${x.id}" data-st="eaten">✓ gegessen</button></div>`;
+      return `<div class="tl"><div class="tl-t">${hm(x.t)}</div><div class="tl-b"><b>${esc(x.name)}</b><span>${x.habit ? esc(x.habit.n) + ' (wie sonst ' + WD[new Date().getDay()].slice(0, 2) + ')' : (x.inc || x.items).filter(i => !FOOD[i.f].free).map(label).join(', ') + (x.items.some(i => i.fill && !fillOn(st, x, i)) ? ' · Auffüller optional' : '')}</span><small>${Math.round(m[0])} kcal</small></div><button class="undo" data-act="log" data-id="${x.id}" data-st="eaten">✓ gegessen</button></div>`;
     }).join('')}</div>`;
   }
 
@@ -1011,7 +1032,7 @@ function click(e) {
     const qi = document.getElementById('altQ'); if (altd && qi) altd.q = qi.value;
     if (act === 'alt') {
       const p = plan(st, now), slot = p.rem.find(x => x.id === b.dataset.id); if (!slot) return true;
-      altd = { meal: slot.id, name: slot.name, target: sumItems(slot.items), picks: [], results: [], q: '' };
+      altd = { meal: slot.id, name: slot.name, target: sumItems(slot.inc || slot.items), picks: [], results: [], q: '' };
     } else if (act === 'altsearch') { altSearch(); return true; }
     else if (act === 'altadd') { const x = altd.results[+b.dataset.i]; altAdd({ key: 'o:' + x.id, n: x.n + (x.b ? ' (' + x.b + ')' : ''), b: x.b, m: x.m, save: x.id }); }
     else if (act === 'altquick') { const k = b.dataset.k; const [t, id] = [k.slice(0, 1), k.slice(2)]; const x = t === 'v' ? vorrat()[id] : SN[id]; if (x) altAdd({ key: k, n: x.n, m: x.m }); }
@@ -1089,11 +1110,12 @@ function click(e) {
   else if (act === 'fnone') { st.sess = (rawSessions(st) || []).filter(x => !x.flex); store(st); Shell.toast('Heute ohne Gym'); }
   else if (act === 'rad') { st.rad = b.dataset.v === '1' ? { done: true, start: Math.max(0, now - 75), end: now } : { done: false }; store(st); }
   else if (act === 'ch') { st.choice[b.dataset.k] = b.dataset.v; store(st); }
+  else if (act === 'fopt') { const k = b.dataset.k; if (st.choice[k] === '1') delete st.choice[k]; else st.choice[k] = '1'; store(st); }
   else if (act === 'notyet') { st.log[b.dataset.id] = { st: 'notyet', at: now }; store(st); }
   else if (act === 'log') {
     const p = plan(st, now);
     const slot = (p.rem || []).find(x => x.id === b.dataset.id);
-    const items = slot ? slot.items : [];
+    const items = slot ? (slot.inc || slot.items) : []; // nur angetippte Auffüller zählen als gegessen
     if (slot && slot.habit) {
       const hb = slot.habit, entry = { kind: 'macro', at: now, txt: hb.n, kcal: Math.round(hb.m[0]), m: hb.m.slice() };
       st.log[b.dataset.id] = { st: b.dataset.st, at: now, items: [], m: hb.m.slice(), custom: entry };

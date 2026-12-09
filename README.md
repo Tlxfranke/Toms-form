@@ -11,7 +11,7 @@ Persönliche Fitness- & Health-App als installierbare Web-App (PWA) fürs iPhone
 ## Ernährung (`nutrition.js`)
 - Grundlage: Wochen-Ernährungsplan im Google Drive (Makros je Tagesart, Mahlzeiten, Supplements, Regeln)
 - Vorschlag nach Uhrzeit, Abstand zum Training (große Mahlzeit ≥ 3 h vorher, leichte ≥ 90 min), Schlafenszeit 23:30 und bisher Gegessenem
-- Auffüller (Öl, Nüsse, Käse, Eier, Maiswaffeln, Obst, Datteln) nur, wo die Regeln es erlauben
+- Auffüller (Öl, Nüsse, Käse, Eier, Maiswaffeln, Obst, Datteln, Extra-Eiweiß) nur, wo die Regeln es erlauben – und immer optional: erst angetippt zählen sie im Plan und beim Eintragen
 - `schedule.json`: Trainings aus dem Google Kalender (Typen: badminton, gymOber, gymBeine, intervalle, fahrrad, turnier)
 
 ## Fortschritt & Recovery (`training.js`) – getrennte Bereiche
