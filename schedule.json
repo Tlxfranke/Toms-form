@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated": "2026-12-09T08:18:01+01:00",
+  "updated": "2026-12-11T08:18:02+01:00",
   "source": "Wochenplan WiSe 2026/27 – Teil A (Apple, fest) + Teil B (Einzeltermine) + Google Kalender",
   "travel": 30,
   "from": "2026-11-16",
@@ -143,25 +143,6 @@
     ]
   },
   "busy": {
-    "2026-12-09": [
-      {
-        "title": "Thermo-Praktikum Versuch 1 (Campus Duisburg)",
-        "start": "10:30",
-        "end": "13:30"
-      },
-      {
-        "title": "Thermo-Praktikum Versuch 2 (Campus Duisburg)",
-        "start": "15:30",
-        "end": "18:30"
-      }
-    ],
-    "2026-12-10": [
-      {
-        "title": "Thermo-Praktikum: Eigenschaften von Wasser (MA 249)",
-        "start": "10:30",
-        "end": "13:30"
-      }
-    ],
     "2026-12-11": [
       {
         "title": "Thermo-Praktikum Wärmepumpe",
