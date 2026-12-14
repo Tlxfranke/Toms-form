@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated": "2026-12-12T08:20:00+01:00",
+  "updated": "2026-12-14T08:18:00+01:00",
   "source": "Wochenplan WiSe 2026/27 – Teil A (Apple, fest) + Teil B (Einzeltermine) + Google Kalender",
   "travel": 30,
   "from": "2026-11-16",
@@ -132,15 +132,6 @@
     }
   },
   "days": {
-    "2026-12-13": [
-      {
-        "type": "turnier",
-        "title": "Badminton Auswärtsspiel 1. Mannschaft (Münster)",
-        "start": "19:30",
-        "end": "20:30",
-        "travel": 30
-      }
-    ],
     "2026-12-20": [
       {
         "type": "turnier",
